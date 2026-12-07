@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-poppins), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-script: var(--font-kaushan), cursive;
+
+  --color-brand-50: #eef6ff;
+  --color-brand-100: #d9eaff;
+  --color-brand-200: #bcdbff;
+  --color-brand-300: #8ec4ff;
+  --color-brand-400: #59a3fb;
+  --color-brand-500: #3583f5;
+  --color-brand-600: #1e6fd9;
+  --color-brand-700: #1855b4;
+  --color-brand-800: #1a4892;
+  --color-brand-900: #1c3e74;
+
+  --color-navy-700: #2f2c8f;
+  --color-navy-800: #282578;
+  --color-navy-900: #1f1c5e;
+  --color-navy-950: #141240;
+
+  --color-accent-400: #fbac45;
+  --color-accent-500: #f7941d;
+  --color-accent-600: #dc7a0c;
+
+  --shadow-card: 0 1px 2px rgb(16 24 64 / 0.04), 0 8px 24px -8px rgb(16 24 64 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(16 24 64 / 0.06), 0 18px 40px -12px rgb(30 111 217 / 0.35);
+
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-sheet-up: sheet-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes sheet-up {
+    from { transform: translateY(100%); }
+    to { transform: none; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}
+
+@utility bg-pattern {
+  background-image: url("/images/pattern.webp");
+  background-size: 360px;
+}
+
+@utility bg-sky {
+  background-image: radial-gradient(120% 80% at 50% 0%, #ffffff 0%, #e3f1ff 35%, #9fd0ff 100%);
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
