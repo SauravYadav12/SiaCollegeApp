@@ -5,11 +5,29 @@ import { Landmark, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "./page-header";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { Badge, Card, EmptyState, Skeleton } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
 import { useDeleteUniversity, useSaveUniversity, useUniversities } from "@/lib/queries";
+import { EXAM_MODE_LABEL, EXAM_MODES, OWNERSHIP_LABEL, OWNERSHIPS, SUPPORT_LABEL, SUPPORT_LEVELS } from "@/lib/constants";
 import type { University } from "@/lib/types";
+
+const blankDetails = { ownership: "", recognition: "", studyMaterial: "", onlineSupport: "", examMode: "" } as const;
+
+function Choice<T extends string>({ label, value, options, labels, onChange }: { label: string; value: T | ""; options: readonly T[]; labels: Record<T, string>; onChange: (value: T | "") => void }) {
+  return (
+    <Field label={label}>
+      <Select value={value} onChange={(e) => onChange(e.target.value as T | "")}>
+        <option value="">Not set</option>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {labels[o]}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+}
 
 type Row = University & { offerings: number };
 
@@ -49,8 +67,10 @@ export function UniversitiesManager() {
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-navy-900">{u.name}</p>
                 <p className="text-sm text-slate-500">{u.location || "—"}</p>
-                <div className="mt-2 flex gap-1.5">
+                <div className="mt-2 flex flex-wrap gap-1.5">
                   <Badge tone="slate">{u.offerings} courses</Badge>
+                  {u.ownership && <Badge tone="brand">{OWNERSHIP_LABEL[u.ownership]}</Badge>}
+                  {u.recognition && <Badge tone="green">{u.recognition}</Badge>}
                   {!u.active && <Badge tone="rose">Hidden</Badge>}
                 </div>
               </div>
@@ -74,7 +94,14 @@ export function UniversitiesManager() {
 }
 
 function UniversityForm({ university, onDone }: { university?: University; onDone: () => void }) {
-  const [form, setForm] = useState({ name: university?.name ?? "", shortName: university?.shortName ?? "", location: university?.location ?? "", active: university?.active ?? true });
+  const [form, setForm] = useState<Omit<University, "id">>(() => ({
+    name: "",
+    shortName: "",
+    location: "",
+    active: true,
+    ...blankDetails,
+    ...university,
+  }));
   const save = useSaveUniversity();
 
   const onSubmit = (event: FormEvent) => {
@@ -103,6 +130,15 @@ function UniversityForm({ university, onDone }: { university?: University; onDon
         <Field label="Location">
           <Input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="City, State" />
         </Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Choice label="University type" value={form.ownership} options={OWNERSHIPS} labels={OWNERSHIP_LABEL} onChange={(ownership) => setForm({ ...form, ownership })} />
+        <Field label="Recognition">
+          <Input value={form.recognition} onChange={(e) => setForm({ ...form, recognition: e.target.value })} placeholder="e.g. UGC, DEB" />
+        </Field>
+        <Choice label="Study material" value={form.studyMaterial} options={SUPPORT_LEVELS} labels={SUPPORT_LABEL} onChange={(studyMaterial) => setForm({ ...form, studyMaterial })} />
+        <Choice label="Online support" value={form.onlineSupport} options={SUPPORT_LEVELS} labels={SUPPORT_LABEL} onChange={(onlineSupport) => setForm({ ...form, onlineSupport })} />
+        <Choice label="Exam mode" value={form.examMode} options={EXAM_MODES} labels={EXAM_MODE_LABEL} onChange={(examMode) => setForm({ ...form, examMode })} />
       </div>
       <label className="flex items-center gap-2.5 text-sm font-medium text-slate-700">
         <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} className="size-4 accent-brand-600" />

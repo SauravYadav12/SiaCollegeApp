@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LEAD_STATUSES, LEVELS, MODES } from "./constants";
+import { EXAM_MODES, LEAD_STATUSES, LEVELS, MODES, OWNERSHIPS, SUPPORT_LEVELS } from "./constants";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
 const money = z.coerce.number().min(0).max(10_000_000);
@@ -20,6 +20,11 @@ export const universitySchema = z.object({
   name: z.string().trim().min(2, "Name is required").max(160),
   shortName: z.string().trim().max(30).default(""),
   location: z.string().trim().max(120).default(""),
+  ownership: z.enum(["", ...OWNERSHIPS]).default(""),
+  recognition: z.string().trim().max(80).default(""),
+  studyMaterial: z.enum(["", ...SUPPORT_LEVELS]).default(""),
+  onlineSupport: z.enum(["", ...SUPPORT_LEVELS]).default(""),
+  examMode: z.enum(["", ...EXAM_MODES]).default(""),
   active: z.boolean().default(true),
 });
 

@@ -9,7 +9,7 @@ import { Badge, Card, EmptyState, Skeleton } from "@/components/ui/misc";
 import { CatalogGate } from "@/components/finder/catalog-gate";
 import { EnquirySheet } from "./enquiry-sheet";
 import { formatDuration, initials, lowestBy } from "@/lib/catalog";
-import { MODE_LABEL } from "@/lib/constants";
+import { EXAM_MODE_LABEL, MODE_LABEL, OWNERSHIP_LABEL, SUPPORT_LABEL } from "@/lib/constants";
 import type { Catalog, Offering } from "@/lib/types";
 import { cn, formatINR } from "@/lib/utils";
 
@@ -19,12 +19,17 @@ const ROWS: Row[] = [
   { key: "programme", label: "Course" },
   { key: "specialization", label: "Specialization" },
   { key: "mode", label: "Mode" },
+  { key: "ownership", label: "University type" },
   { key: "location", label: "Location" },
-  { key: "durationSemesters", label: "Course duration" },
   { key: "admissionFee", label: "Admission fee", hint: "One-time", money: true },
   { key: "programmeFeePerSem", label: "Programme fee", hint: "Per semester", money: true },
   { key: "examFeePerSem", label: "Exam fee", hint: "Per semester", money: true },
-  { key: "totalFee", label: "Total fees", money: true, strong: true },
+  { key: "totalFee", label: "Total fees", hint: "Approx.", money: true, strong: true },
+  { key: "durationSemesters", label: "Course duration" },
+  { key: "recognition", label: "Recognition" },
+  { key: "studyMaterial", label: "Study material" },
+  { key: "onlineSupport", label: "Online support" },
+  { key: "examMode", label: "Exam mode" },
   { key: "courseCode", label: "Course code" },
 ];
 
@@ -32,6 +37,9 @@ const display = (row: Row, o: Offering) => {
   if (row.money) return formatINR(Number(o[row.key]));
   if (row.key === "durationSemesters") return formatDuration(o.durationSemesters);
   if (row.key === "mode") return MODE_LABEL[o.mode];
+  if (row.key === "ownership") return o.ownership ? OWNERSHIP_LABEL[o.ownership] : "—";
+  if (row.key === "studyMaterial" || row.key === "onlineSupport") return o[row.key] ? SUPPORT_LABEL[o[row.key] as keyof typeof SUPPORT_LABEL] : "—";
+  if (row.key === "examMode") return o.examMode ? EXAM_MODE_LABEL[o.examMode] : "—";
   return String(o[row.key] || "—");
 };
 

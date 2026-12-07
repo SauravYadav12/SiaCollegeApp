@@ -1,11 +1,16 @@
 import { Schema, model, models, type InferSchemaType, type Model, type Types } from "mongoose";
-import { LEAD_STATUSES, LEVELS, MODES } from "./constants";
+import { EXAM_MODES, LEAD_STATUSES, LEVELS, MODES, OWNERSHIPS, SUPPORT_LEVELS } from "./constants";
 
 const universitySchema = new Schema(
   {
     name: { type: String, required: true, trim: true, unique: true },
     shortName: { type: String, trim: true, default: "" },
     location: { type: String, trim: true, default: "" },
+    ownership: { type: String, enum: ["", ...OWNERSHIPS], default: "" },
+    recognition: { type: String, trim: true, default: "" },
+    studyMaterial: { type: String, enum: ["", ...SUPPORT_LEVELS], default: "" },
+    onlineSupport: { type: String, enum: ["", ...SUPPORT_LEVELS], default: "" },
+    examMode: { type: String, enum: ["", ...EXAM_MODES], default: "" },
     active: { type: Boolean, default: true },
   },
   { timestamps: true },

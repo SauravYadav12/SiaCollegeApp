@@ -8,7 +8,7 @@ import { CatalogGate } from "./catalog-gate";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Badge, EmptyState, Skeleton } from "@/components/ui/misc";
 import { formatDuration, getOptions, initials } from "@/lib/catalog";
-import { MODE_LABEL } from "@/lib/constants";
+import { MODE_LABEL, OWNERSHIP_LABEL } from "@/lib/constants";
 import type { Offering } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +57,7 @@ function ResultList({ options }: { options: Offering[] }) {
                   )}
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <Badge tone="slate">{MODE_LABEL[o.mode]}</Badge>
+                    {o.ownership && <Badge tone="slate">{OWNERSHIP_LABEL[o.ownership]}</Badge>}
                     <Badge tone="slate">{formatDuration(o.durationSemesters)}</Badge>
                   </div>
                 </div>

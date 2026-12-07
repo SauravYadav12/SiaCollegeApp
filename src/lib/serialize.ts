@@ -1,14 +1,23 @@
 import type { LeadDoc, OfferingDoc, UniversityDoc } from "./models";
-import type { AdminOffering, Lead, LeadItem, Offering, University } from "./types";
-import type { LeadStatus, Level, Mode } from "./constants";
+import type { AdminOffering, Lead, LeadItem, Offering, University, UniversityDetails } from "./types";
+import type { ExamMode, LeadStatus, Level, Mode, Ownership, SupportLevel } from "./constants";
 
 type PopulatedOffering = Omit<OfferingDoc, "university"> & { university: UniversityDoc };
+
+const toDetails = (u: Partial<UniversityDoc>): UniversityDetails => ({
+  location: u.location ?? "",
+  ownership: (u.ownership ?? "") as Ownership | "",
+  recognition: u.recognition ?? "",
+  studyMaterial: (u.studyMaterial ?? "") as SupportLevel | "",
+  onlineSupport: (u.onlineSupport ?? "") as SupportLevel | "",
+  examMode: (u.examMode ?? "") as ExamMode | "",
+});
 
 export const toUniversity = (u: UniversityDoc): University => ({
   id: String(u._id),
   name: u.name,
   shortName: u.shortName ?? "",
-  location: u.location ?? "",
+  ...toDetails(u),
   active: u.active ?? true,
 });
 
@@ -20,7 +29,7 @@ export const toOffering = (o: PopulatedOffering): Offering => ({
   mode: o.mode as Mode,
   universityId: String(o.university._id),
   university: o.university.name,
-  location: o.university.location ?? "",
+  ...toDetails(o.university),
   admissionFee: o.admissionFee ?? 0,
   programmeFeePerSem: o.programmeFeePerSem ?? 0,
   examFeePerSem: o.examFeePerSem ?? 0,

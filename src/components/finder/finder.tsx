@@ -36,7 +36,7 @@ function FinderForm({ offerings }: { offerings: Offering[] }) {
 
   const specializations = useMemo(() => (programme ? getSpecializations(offerings, programme) : []), [offerings, programme]);
   const hasSpecs = specializations.some(Boolean);
-  const specialization = !programme ? null : !hasSpecs ? specializations[0] : pickedSpec !== null && specializations.includes(pickedSpec) ? pickedSpec : null;
+  const specialization = hasSpecs && pickedSpec !== null && specializations.includes(pickedSpec) ? pickedSpec : null;
 
   const modes = useMemo(() => (specialization !== null ? getModes(offerings, programme, specialization) : []), [offerings, programme, specialization]);
   const mode = modes.find((m) => m === pickedMode) ?? (modes.length === 1 ? modes[0] : null);
