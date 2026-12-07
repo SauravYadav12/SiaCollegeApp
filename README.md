@@ -16,6 +16,7 @@ Next.js 16 · TypeScript · Tailwind CSS 4 · TanStack Query · MongoDB (Mongoos
 | `npm run dev` | Development server |
 | `npm run build` / `npm start` | Production build and server |
 | `npm run seed` | Reset universities and courses to sample data, upsert admin |
+| `npm run admin:set` | Set the admin password from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env.local` |
 | `npm run typecheck` / `npm run lint` | Type and lint checks |
 
 ## Structure
