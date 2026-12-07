@@ -7,7 +7,7 @@ import { offeringSchema } from "@/lib/validation";
 export const GET = adminRoute(async () => {
   const docs = await OfferingModel.find()
     .select("+profit")
-    .populate<{ university: UniversityDoc }>("university")
+    .populate<{ university: UniversityDoc }>("university", "name active")
     .sort({ programme: 1, specialization: 1, mode: 1 })
     .lean();
   return Response.json(docs.filter((d) => d.university).map(toAdminOffering));

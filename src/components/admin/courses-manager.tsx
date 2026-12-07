@@ -12,7 +12,7 @@ import { Badge, Card, EmptyState, Skeleton } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
 import { OFFERING_COLUMNS, downloadCsv } from "@/lib/csv";
 import { MODE_LABEL, MODES, type Mode } from "@/lib/constants";
-import { useDeleteOffering, useOfferings, useSaveOffering, useUniversities } from "@/lib/queries";
+import { useDeleteOffering, useOfferings, useToggleOffering, useUniversities } from "@/lib/queries";
 import type { AdminOffering } from "@/lib/types";
 import { cn, formatINR, normalize } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ const PAGE = 50;
 export function CoursesManager() {
   const offerings = useOfferings();
   const universities = useUniversities();
-  const save = useSaveOffering();
+  const toggleActive = useToggleOffering();
   const remove = useDeleteOffering();
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<Mode | "">("");
@@ -49,7 +49,7 @@ export function CoursesManager() {
       ...filtered.map((o) => [o.programme, o.level, o.mode, o.specialization, o.university, o.admissionFee, o.programmeFeePerSem, o.examFeePerSem, o.durationSemesters, o.totalFee, o.courseCode, o.profit]),
     ]);
 
-  const toggle = (o: AdminOffering) => save.mutate({ id: o.id, active: !o.active }, { onError: (e) => toast.error(e.message) });
+  const toggle = (o: AdminOffering) => toggleActive.mutate({ id: o.id, active: !o.active }, { onError: (e) => toast.error(e.message) });
   const destroy = (o: AdminOffering) =>
     confirm(`Delete ${o.programme} ${o.specialization} (${MODE_LABEL[o.mode]}) at ${o.university}? This cannot be undone.`) &&
     remove.mutate(o.id, { onSuccess: () => toast.success("Course deleted"), onError: (e) => toast.error(e.message) });

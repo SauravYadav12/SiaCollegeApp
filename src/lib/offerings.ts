@@ -12,7 +12,7 @@ export function toOfferingDoc({ universityId, totalFee, ...rest }: OfferingValue
 }
 
 export async function findAdminOffering(id: string) {
-  const doc = await OfferingModel.findById(id).select("+profit").populate<{ university: UniversityDoc }>("university").lean();
+  const doc = await OfferingModel.findById(id).select("+profit").populate<{ university: UniversityDoc }>("university", "name active").lean();
   if (!doc) throw new HttpError(404, "Course not found");
   return toAdminOffering(doc);
 }

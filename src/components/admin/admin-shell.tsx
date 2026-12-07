@@ -5,9 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, ExternalLink, Inbox, LayoutDashboard, Landmark, LogOut, Settings } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { api } from "@/lib/api-client";
-import { useMe } from "@/lib/queries";
+import { prefetchAdmin, useMe } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -23,6 +23,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const client = useQueryClient();
   const me = useMe();
+  useEffect(() => {
+    prefetchAdmin(client);
+  }, [client]);
+
   const isActive = (href: string) => (href === "/admin" ? pathname === href : pathname.startsWith(href));
 
   const logout = async () => {

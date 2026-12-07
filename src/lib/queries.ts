@@ -1,11 +1,16 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { api } from "./api-client";
 import type { AdminOffering, Catalog, Lead, Settings, Stats, University } from "./types";
 import type { EnquiryInput, OfferingInput, UniversityInput } from "./validation";
 import type { LeadStatus } from "./constants";
 import type { AdminSession } from "./session-token";
+
+type UniversityRow = University & { offerings: number };
+type LeadFilters = { status?: string; q?: string };
+
+const ADMIN_STALE = 60 * 1000;
 
 export const keys = {
   catalog: ["public", "catalog"] as const,
@@ -14,8 +19,29 @@ export const keys = {
   universities: ["admin", "universities"] as const,
   offerings: ["admin", "offerings"] as const,
   settings: ["admin", "settings"] as const,
-  leads: (filters?: { status?: string; q?: string }) => ["admin", "leads", filters ?? {}] as const,
+  allLeads: ["admin", "leads"] as const,
+  leads: (filters: LeadFilters = {}) => ["admin", "leads", filters] as const,
 };
+
+const leadsUrl = (filters: LeadFilters) =>
+  `/api/admin/leads?${new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][])}`;
+
+export const adminQueries = {
+  stats: queryOptions({ queryKey: keys.stats, queryFn: () => api<Stats>("/api/admin/stats"), staleTime: ADMIN_STALE }),
+  universities: queryOptions({ queryKey: keys.universities, queryFn: () => api<UniversityRow[]>("/api/admin/universities"), staleTime: ADMIN_STALE }),
+  offerings: queryOptions({ queryKey: keys.offerings, queryFn: () => api<AdminOffering[]>("/api/admin/offerings"), staleTime: ADMIN_STALE }),
+  settings: queryOptions({ queryKey: keys.settings, queryFn: () => api<Settings>("/api/admin/settings"), staleTime: ADMIN_STALE }),
+  leads: (filters: LeadFilters = {}) => queryOptions({ queryKey: keys.leads(filters), queryFn: () => api<Lead[]>(leadsUrl(filters)), staleTime: ADMIN_STALE }),
+};
+
+export const prefetchAdmin = (client: QueryClient) =>
+  Promise.all([
+    client.prefetchQuery(adminQueries.stats),
+    client.prefetchQuery(adminQueries.offerings),
+    client.prefetchQuery(adminQueries.universities),
+    client.prefetchQuery(adminQueries.settings),
+    client.prefetchQuery(adminQueries.leads()),
+  ]);
 
 export const useCatalog = () =>
   useQuery({
@@ -37,70 +63,131 @@ export const useLogin = () =>
   });
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => api<AdminSession>("/api/auth/me"), staleTime: Infinity });
+export const useStats = () => useQuery(adminQueries.stats);
+export const useUniversities = () => useQuery(adminQueries.universities);
+export const useOfferings = () => useQuery(adminQueries.offerings);
+export const useSettings = () => useQuery(adminQueries.settings);
+export const useLeads = (filters: LeadFilters) => useQuery({ ...adminQueries.leads(filters), placeholderData: (previous) => previous });
 
-export const useStats = () => useQuery({ queryKey: keys.stats, queryFn: () => api<Stats>("/api/admin/stats") });
+const upsert = <T extends { id: string }>(list: T[] | undefined, item: T) =>
+  list && (list.some((i) => i.id === item.id) ? list.map((i) => (i.id === item.id ? item : i)) : [item, ...list]);
 
-export const useUniversities = () =>
-  useQuery({
-    queryKey: keys.universities,
-    queryFn: () => api<(University & { offerings: number })[]>("/api/admin/universities"),
-  });
+const remove = <T extends { id: string }>(list: T[] | undefined, id: string) => list?.filter((i) => i.id !== id);
 
-export const useOfferings = () =>
-  useQuery({ queryKey: keys.offerings, queryFn: () => api<AdminOffering[]>("/api/admin/offerings") });
+const markStale = (client: QueryClient, queryKeys: QueryKey[]) =>
+  queryKeys.forEach((queryKey) => client.invalidateQueries({ queryKey, refetchType: "none" }));
 
-export const useLeads = (filters: { status?: string; q?: string }) =>
-  useQuery({
-    queryKey: keys.leads(filters),
-    queryFn: () => api<Lead[]>(`/api/admin/leads?${new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][])}`),
-    placeholderData: (previous) => previous,
-  });
+const changed = (client: QueryClient, ...extra: QueryKey[]) => markStale(client, [keys.stats, keys.catalog, ...extra]);
 
-function useAdminMutation<TInput, TOutput>(fn: (input: TInput) => Promise<TOutput>, invalidate: readonly (readonly string[])[]) {
+export function useSaveOffering() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: fn,
-    onSuccess: () => Promise.all([...invalidate, keys.stats, keys.catalog].map((queryKey) => client.invalidateQueries({ queryKey }))),
+    mutationFn: ({ id, ...input }: OfferingInput & { id?: string }) =>
+      api<AdminOffering>(id ? `/api/admin/offerings/${id}` : "/api/admin/offerings", { method: id ? "PATCH" : "POST", json: input }),
+    onSuccess: (offering) => {
+      client.setQueryData<AdminOffering[]>(keys.offerings, (list) => upsert(list, offering));
+      changed(client, keys.universities);
+    },
   });
 }
 
-export const useSaveUniversity = () =>
-  useAdminMutation(
-    ({ id, ...input }: UniversityInput & { id?: string }) =>
-      api<University>(id ? `/api/admin/universities/${id}` : "/api/admin/universities", { method: id ? "PATCH" : "POST", json: input }),
-    [keys.universities, keys.offerings],
-  );
+export function useToggleOffering() {
+  const client = useQueryClient();
+  const setActive = (id: string, active: boolean) =>
+    client.setQueryData<AdminOffering[]>(keys.offerings, (list) => list?.map((o) => (o.id === id ? { ...o, active } : o)));
+  return useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) => api<AdminOffering>(`/api/admin/offerings/${id}`, { method: "PATCH", json: { active } }),
+    onMutate: ({ id, active }) => setActive(id, active),
+    onError: (_error, { id, active }) => setActive(id, !active),
+    onSuccess: () => changed(client),
+  });
+}
 
-export const useDeleteUniversity = () =>
-  useAdminMutation((id: string) => api(`/api/admin/universities/${id}`, { method: "DELETE" }), [keys.universities]);
+export function useDeleteOffering() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/api/admin/offerings/${id}`, { method: "DELETE" }),
+    onSuccess: (_result, id) => {
+      client.setQueryData<AdminOffering[]>(keys.offerings, (list) => remove(list, id));
+      changed(client, keys.universities);
+    },
+  });
+}
 
-export const useSaveOffering = () =>
-  useAdminMutation(
-    ({ id, ...input }: Partial<OfferingInput> & { id?: string }) =>
-      api<AdminOffering>(id ? `/api/admin/offerings/${id}` : "/api/admin/offerings", { method: id ? "PATCH" : "POST", json: input }),
-    [keys.offerings, keys.universities],
-  );
-
-export const useDeleteOffering = () =>
-  useAdminMutation((id: string) => api(`/api/admin/offerings/${id}`, { method: "DELETE" }), [keys.offerings, keys.universities]);
-
-export const useImportOfferings = () =>
-  useAdminMutation(
-    (csv: string) =>
+export function useImportOfferings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (csv: string) =>
       api<{ created: number; updated: number; skipped: number; errors: string[] }>("/api/admin/offerings/import", { method: "POST", json: { csv } }),
-    [keys.offerings, keys.universities],
-  );
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: keys.offerings });
+      changed(client, keys.universities);
+    },
+  });
+}
 
-export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: () => api<Settings>("/api/admin/settings") });
+export function useSaveUniversity() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...input }: UniversityInput & { id?: string }) =>
+      api<University>(id ? `/api/admin/universities/${id}` : "/api/admin/universities", { method: id ? "PATCH" : "POST", json: input }),
+    onSuccess: (university) => {
+      client.setQueryData<UniversityRow[]>(keys.universities, (list) =>
+        upsert(list, { ...university, offerings: list?.find((u) => u.id === university.id)?.offerings ?? 0 })?.sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      changed(client, keys.offerings);
+    },
+  });
+}
 
-export const useSaveSettings = () =>
-  useAdminMutation((input: Settings) => api<Settings>("/api/admin/settings", { method: "PATCH", json: input }), [keys.settings]);
+export function useDeleteUniversity() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/api/admin/universities/${id}`, { method: "DELETE" }),
+    onSuccess: (_result, id) => {
+      client.setQueryData<UniversityRow[]>(keys.universities, (list) => remove(list, id));
+      changed(client);
+    },
+  });
+}
 
-export const useUpdateLead = () =>
-  useAdminMutation(
-    ({ id, ...input }: { id: string; status?: LeadStatus; notes?: string }) => api<Lead>(`/api/admin/leads/${id}`, { method: "PATCH", json: input }),
-    [["admin", "leads"]],
-  );
+export function useSaveSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Settings) => api<Settings>("/api/admin/settings", { method: "PATCH", json: input }),
+    onSuccess: (settings) => {
+      client.setQueryData(keys.settings, settings);
+      markStale(client, [keys.catalog]);
+    },
+  });
+}
 
-export const useDeleteLead = () =>
-  useAdminMutation((id: string) => api(`/api/admin/leads/${id}`, { method: "DELETE" }), [["admin", "leads"]]);
+export function useUpdateLead() {
+  const client = useQueryClient();
+  const patch = (id: string, values: Partial<Lead>) =>
+    client.setQueriesData<Lead[]>({ queryKey: keys.allLeads }, (list) => list?.map((l) => (l.id === id ? { ...l, ...values } : l)));
+  return useMutation({
+    mutationFn: ({ id, ...input }: { id: string; status?: LeadStatus; notes?: string }) => api<Lead>(`/api/admin/leads/${id}`, { method: "PATCH", json: input }),
+    onMutate: ({ id, ...input }) => {
+      const previous = client.getQueriesData<Lead[]>({ queryKey: keys.allLeads }).flatMap(([, list]) => list ?? []).find((l) => l.id === id);
+      patch(id, input);
+      return { previous };
+    },
+    onError: (_error, { id }, context) => context?.previous && patch(id, context.previous),
+    onSuccess: (lead) => {
+      patch(lead.id, lead);
+      markStale(client, [keys.allLeads, keys.stats]);
+    },
+  });
+}
+
+export function useDeleteLead() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/api/admin/leads/${id}`, { method: "DELETE" }),
+    onSuccess: (_result, id) => {
+      client.setQueriesData<Lead[]>({ queryKey: keys.allLeads }, (list) => remove(list, id));
+      markStale(client, [keys.stats]);
+    },
+  });
+}
