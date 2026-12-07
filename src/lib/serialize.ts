@@ -20,6 +20,7 @@ export const toOffering = (o: PopulatedOffering): Offering => ({
   mode: o.mode as Mode,
   universityId: String(o.university._id),
   university: o.university.name,
+  location: o.university.location ?? "",
   admissionFee: o.admissionFee ?? 0,
   programmeFeePerSem: o.programmeFeePerSem ?? 0,
   examFeePerSem: o.examFeePerSem ?? 0,

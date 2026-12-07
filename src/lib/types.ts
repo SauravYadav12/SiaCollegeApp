@@ -16,6 +16,7 @@ export interface Offering {
   mode: Mode;
   universityId: string;
   university: string;
+  location: string;
   admissionFee: number;
   programmeFeePerSem: number;
   examFeePerSem: number;
@@ -29,7 +30,7 @@ export interface AdminOffering extends Offering {
   active: boolean;
 }
 
-export type LeadItem = Omit<Offering, "id" | "universityId"> & { offeringId: string };
+export type LeadItem = Omit<Offering, "id" | "universityId" | "location"> & { offeringId: string };
 
 export interface Lead {
   id: string;
