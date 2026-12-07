@@ -25,8 +25,12 @@ function wrap<C>(handler: Handler<C>, admin: boolean): Handler<C> {
     await connection();
     try {
       if (admin && !(await getSession())) throw new HttpError(401, "Unauthorized");
+      const start = performance.now();
       await connectDb();
-      return await handler(request, context);
+      const db = performance.now() - start;
+      const response = await handler(request, context);
+      response.headers.append("Server-Timing", `db;dur=${Math.round(db)}, app;dur=${Math.round(performance.now() - start - db)}`);
+      return response;
     } catch (error) {
       if (error instanceof HttpError) return fail(error.message, error.status);
       if ((error as { code?: number }).code === 11000) return fail("A record with these details already exists", 409);

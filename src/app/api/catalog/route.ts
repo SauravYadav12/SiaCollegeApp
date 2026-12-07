@@ -8,7 +8,7 @@ const withoutFees = (o: Offering): Offering => ({ ...o, admissionFee: 0, program
 
 export const GET = publicRoute(async () => {
   const [docs, { showFees }] = await Promise.all([
-    OfferingModel.find({ active: true }).populate<{ university: UniversityDoc }>("university").lean(),
+    OfferingModel.find({ active: true }).batchSize(5000).populate<{ university: UniversityDoc }>("university").lean(),
     getSettings(),
   ]);
   const offerings = docs.filter((d) => d.university?.active).map(toOffering);
