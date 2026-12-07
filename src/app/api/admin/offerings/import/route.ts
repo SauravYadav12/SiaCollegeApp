@@ -4,6 +4,7 @@ import { LEVELS, MODES, type Level, type Mode } from "@/lib/constants";
 import { parseCsv } from "@/lib/csv";
 import { importSchema } from "@/lib/validation";
 import { computeTotal } from "@/lib/utils";
+import { makeCourseCode } from "@/lib/course-code";
 
 const ALIASES: Record<string, string[]> = {
   programme: ["PROGRAMME NAME", "PROGRAMME", "COURSE"],
@@ -16,7 +17,6 @@ const ALIASES: Record<string, string[]> = {
   examFeePerSem: ["EXAM FEE (PER SEM)", "EXAM FEE"],
   durationSemesters: ["DURATION (SEMESTERS)", "DURATION"],
   totalFee: ["COMPLETE FEE", "TOTAL FEE"],
-  courseCode: ["UNIVERSITY COURSE CODE", "COURSE CODE"],
   profit: ["PROFIT", "PRFIT"],
 };
 
@@ -34,7 +34,7 @@ export const POST = adminRoute(async (request) => {
     if (column[required] < 0) throw new HttpError(422, `Missing column: ${ALIASES[required][0]}`);
   }
 
-  const universities = new Map((await UniversityModel.find().lean()).map((u) => [u.name.toLowerCase(), u._id]));
+  const universities = new Map((await UniversityModel.find({}, "name shortName").lean()).map((u) => [u.name.toLowerCase(), u]));
   const errors: string[] = [];
   const operations = [];
 
@@ -48,10 +48,10 @@ export const POST = adminRoute(async (request) => {
       errors.push(`Row ${index + 2}: missing programme/university or invalid mode/level`);
       continue;
     }
-    let universityId = universities.get(universityName.toLowerCase());
-    if (!universityId) {
-      universityId = (await UniversityModel.create({ name: universityName }))._id;
-      universities.set(universityName.toLowerCase(), universityId);
+    let university = universities.get(universityName.toLowerCase());
+    if (!university) {
+      university = (await UniversityModel.create({ name: universityName })).toObject();
+      universities.set(universityName.toLowerCase(), university);
     }
     const fees = {
       admissionFee: toNumber(cell("admissionFee")),
@@ -59,7 +59,8 @@ export const POST = adminRoute(async (request) => {
       examFeePerSem: toNumber(cell("examFeePerSem")),
       durationSemesters: Math.max(1, toNumber(cell("durationSemesters"))),
     };
-    const key = { programme, specialization: cell("specialization").toUpperCase(), mode, university: universityId };
+    const key = { programme, specialization: cell("specialization").toUpperCase(), mode, university: university._id };
+    const totalFee = toNumber(cell("totalFee")) || computeTotal(fees);
     operations.push({
       updateOne: {
         filter: key,
@@ -68,8 +69,8 @@ export const POST = adminRoute(async (request) => {
             ...key,
             ...fees,
             level,
-            totalFee: toNumber(cell("totalFee")) || computeTotal(fees),
-            courseCode: cell("courseCode"),
+            totalFee,
+            courseCode: makeCourseCode({ ...key, totalFee }, university),
             profit: toNumber(cell("profit")),
             active: true,
           },

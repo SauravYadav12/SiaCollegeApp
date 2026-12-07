@@ -5,6 +5,7 @@ import { AdminModel, OfferingModel, UniversityModel } from "../src/lib/models";
 import type { Level, Mode } from "../src/lib/constants";
 import type { UniversityDetails } from "../src/lib/types";
 import { computeTotal } from "../src/lib/utils";
+import { makeCourseCode } from "../src/lib/course-code";
 
 const universities = [
   { name: "Aravali University (Sample)", shortName: "AU", location: "Jaipur, Rajasthan", details: { ownership: "PRIVATE", recognition: "UGC", studyMaterial: "YES", onlineSupport: "YES", examMode: "OFFLINE" }, factor: 1.0, modes: ["REGULAR", "DISTANCE", "ONLINE"] },
@@ -64,7 +65,7 @@ async function seed() {
               university: doc._id,
               ...fees,
               totalFee: computeTotal(fees),
-              courseCode: `${programme.name.replace(/[^A-Z]/g, "")}${specialization ? "-" + specialization.slice(0, 3) : ""}-${university.shortName}${mode[0]}`,
+              courseCode: makeCourseCode({ programme: programme.name, specialization, mode, totalFee: computeTotal(fees) }, university),
               profit: round(computeTotal(fees) * 0.12),
             };
           }),

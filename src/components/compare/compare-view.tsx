@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ArrowLeft, LayoutGrid, Lightbulb, Scale, Send, Table2, Trophy, X } from "lucide-react";
+import { ArrowLeft, LayoutGrid, Lightbulb, Scale, Table2, Trophy, X } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Badge, Card, EmptyState, Skeleton } from "@/components/ui/misc";
 import { CatalogGate } from "@/components/finder/catalog-gate";
@@ -89,7 +89,7 @@ function CompareBody({ catalog }: { catalog: Catalog }) {
   const isBest = (index: number) => index === 0 && best;
 
   return (
-    <div className="pb-28 md:pb-24">
+    <div className="pb-6">
       <Link href={back} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:underline">
         <ArrowLeft className="size-4" /> Change selection
       </Link>
@@ -230,16 +230,7 @@ function CompareBody({ catalog }: { catalog: Catalog }) {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(3.6rem+env(safe-area-inset-bottom))] z-30 border-t border-slate-200 bg-white/95 backdrop-blur-lg md:bottom-0">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <p className="hidden text-sm text-slate-600 sm:block">Like what you see? Our counsellor will guide you through admission.</p>
-          <Button size="lg" variant="accent" className="w-full sm:w-auto" onClick={() => setEnquiry(items)}>
-            <Send className="size-5" /> Interested / Apply
-          </Button>
-        </div>
-      </div>
-
-      <EnquirySheet open={enquiry !== null} onClose={() => setEnquiry(null)} offerings={enquiry ?? items} showFees={showFees} />
+      <EnquirySheet open={enquiry !== null} onClose={() => setEnquiry(null)} offerings={enquiry ?? []} showFees={showFees} />
     </div>
   );
 }

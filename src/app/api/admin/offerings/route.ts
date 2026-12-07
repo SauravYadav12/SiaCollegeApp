@@ -1,6 +1,6 @@
 import { adminRoute, parseBody } from "@/lib/http";
 import { OfferingModel, type UniversityDoc } from "@/lib/models";
-import { assertUniversity, findAdminOffering, toOfferingDoc } from "@/lib/offerings";
+import { findAdminOffering, toOfferingDoc } from "@/lib/offerings";
 import { toAdminOffering } from "@/lib/serialize";
 import { offeringSchema } from "@/lib/validation";
 
@@ -16,7 +16,6 @@ export const GET = adminRoute(async () => {
 
 export const POST = adminRoute(async (request) => {
   const input = await parseBody(request, offeringSchema);
-  await assertUniversity(input.universityId);
-  const doc = await OfferingModel.create(toOfferingDoc(input));
+  const doc = await OfferingModel.create(await toOfferingDoc(input));
   return Response.json(await findAdminOffering(String(doc._id)), { status: 201 });
 });
