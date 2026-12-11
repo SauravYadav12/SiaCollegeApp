@@ -34,7 +34,7 @@ export function Providers({ children }: { children: ReactNode }) {
       persistOptions={{
         persister,
         maxAge: 7 * 24 * 60 * 60 * 1000,
-        buster: "v2",
+        buster: "v4",
         dehydrateOptions: { shouldDehydrateQuery: (query) => query.meta?.persist === true && query.state.status === "success" },
       }}
     >

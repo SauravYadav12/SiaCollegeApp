@@ -113,8 +113,8 @@ export function CourseForm({ offering, programmes, onDone }: { offering?: AdminO
         <Field label="Complete fee" hint={`Auto: ${formatINR(autoTotal)}`}>
           <Input inputMode="numeric" value={form.totalFee} onChange={(e) => set("totalFee")(e.target.value.replace(/\D/g, ""))} placeholder={String(autoTotal)} />
         </Field>
-        <Field label="Course code">
-          <Input value={form.courseCode} onChange={(e) => set("courseCode")(e.target.value)} />
+        <Field label="Course code" hint="Generated automatically when you save">
+          <Input value={form.courseCode} readOnly disabled placeholder="Auto" />
         </Field>
         {money("profit", "Profit (internal)")}
       </div>

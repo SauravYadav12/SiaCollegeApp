@@ -1,72 +1,21 @@
-import { LEVELS, MODES, type Level, type Mode } from "./constants";
+import { MODES } from "./constants";
 import type { Offering } from "./types";
 import { normalize } from "./utils";
 
 const sortText = (a: string, b: string) => a.localeCompare(b, "en", { sensitivity: "base" });
 const unique = (values: string[]) => [...new Set(values)].sort(sortText);
 
-export interface Programme {
-  name: string;
-  level: Level;
-  modes: Mode[];
-  universities: number;
-}
+export const getProgrammeNames = (offerings: Offering[]) => unique(offerings.map((o) => o.programme));
 
-export function getProgrammes(offerings: Offering[]): Programme[] {
-  const map = new Map<string, { level: Level; modes: Set<Mode>; universities: Set<string> }>();
-  for (const o of offerings) {
-    const entry = map.get(o.programme) ?? { level: o.level, modes: new Set(), universities: new Set() };
-    entry.modes.add(o.mode);
-    entry.universities.add(o.universityId);
-    map.set(o.programme, entry);
-  }
-  return [...map.entries()]
-    .map(([name, e]) => ({
-      name,
-      level: e.level,
-      modes: MODES.filter((m) => e.modes.has(m)),
-      universities: e.universities.size,
-    }))
-    .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || sortText(a.name, b.name));
-}
-
-export interface Suggestion {
-  programme: string;
-  specialization: string | null;
-  level: Level;
-  universities: number;
-}
-
-function rank(query: string, programme: string, specialization: string | null) {
-  const p = normalize(programme);
-  if (specialization === null) return p.startsWith(query) ? 0 : p.includes(query) ? 3 : -1;
-  const s = normalize(specialization);
-  if (s.startsWith(query)) return 1;
-  if (p.startsWith(query) || (p + s).startsWith(query)) return 2;
-  return s.includes(query) || (p + s).includes(query) ? 4 : -1;
-}
-
-export function getSuggestions(offerings: Offering[], query: string, limit = 8): Suggestion[] {
+export function getSuggestions(names: string[], query: string, limit = 8) {
   const q = normalize(query);
   if (!q) return [];
-  const map = new Map<string, Suggestion & { ids: Set<string> }>();
-  const add = (o: Offering, specialization: string | null) => {
-    const key = `${o.programme}|${specialization ?? ""}|${specialization === null}`;
-    const entry = map.get(key) ?? { programme: o.programme, specialization, level: o.level, universities: 0, ids: new Set() };
-    entry.ids.add(o.universityId);
-    entry.universities = entry.ids.size;
-    map.set(key, entry);
-  };
-  for (const o of offerings) {
-    add(o, null);
-    if (o.specialization) add(o, o.specialization);
-  }
-  return [...map.values()]
-    .map((entry) => ({ entry, score: rank(q, entry.programme, entry.specialization) }))
-    .filter(({ score }) => score >= 0)
-    .sort((a, b) => a.score - b.score || sortText(a.entry.programme, b.entry.programme) || sortText(a.entry.specialization ?? "", b.entry.specialization ?? ""))
+  return names
+    .map((name) => ({ name, key: normalize(name) }))
+    .filter(({ key }) => key.includes(q))
+    .sort((a, b) => Number(!a.key.startsWith(q)) - Number(!b.key.startsWith(q)) || a.key.length - b.key.length || sortText(a.name, b.name))
     .slice(0, limit)
-    .map(({ entry: { programme, specialization, level, universities } }) => ({ programme, specialization, level, universities }));
+    .map(({ name }) => name);
 }
 
 export const getSpecializations = (offerings: Offering[], programme: string) =>
@@ -87,3 +36,15 @@ export function lowestBy(items: Offering[], key: keyof Offering) {
   const min = Math.min(...values);
   return values.some((v) => v !== min) ? min : null;
 }
+
+export const formatDuration = (semesters: number) =>
+  semesters % 2 ? `${semesters} sem` : `${semesters / 2} ${semesters === 2 ? "year" : "years"}`;
+
+export const initials = (name: string) =>
+  name
+    .replace(/\(.*?\)/g, "")
+    .split(/\s+/)
+    .filter((w) => /^[A-Z]/.test(w))
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("") || name.slice(0, 2).toUpperCase();

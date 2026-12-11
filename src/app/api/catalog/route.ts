@@ -4,7 +4,7 @@ import { toOffering } from "@/lib/serialize";
 import { getSettings } from "@/lib/settings";
 import type { Catalog, Offering } from "@/lib/types";
 
-const withoutFees = (o: Offering): Offering => ({ ...o, admissionFee: 0, programmeFeePerSem: 0, examFeePerSem: 0, totalFee: 0 });
+const withoutFees = (o: Offering): Offering => ({ ...o, admissionFee: 0, programmeFeePerSem: 0, examFeePerSem: 0, totalFee: 0, courseCode: "" });
 
 export const GET = publicRoute(async () => {
   const [docs, { showFees }] = await Promise.all([

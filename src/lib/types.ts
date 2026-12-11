@@ -1,14 +1,22 @@
-import type { LeadStatus, Level, Mode } from "./constants";
+import type { ExamMode, LeadStatus, Level, Mode, Ownership, SupportLevel } from "./constants";
 
-export interface University {
+export interface UniversityDetails {
+  location: string;
+  ownership: Ownership | "";
+  recognition: string;
+  studyMaterial: SupportLevel | "";
+  onlineSupport: SupportLevel | "";
+  examMode: ExamMode | "";
+}
+
+export interface University extends UniversityDetails {
   id: string;
   name: string;
   shortName: string;
-  location: string;
   active: boolean;
 }
 
-export interface Offering {
+export interface Offering extends UniversityDetails {
   id: string;
   programme: string;
   level: Level;
@@ -29,7 +37,7 @@ export interface AdminOffering extends Offering {
   active: boolean;
 }
 
-export type LeadItem = Omit<Offering, "id" | "universityId"> & { offeringId: string };
+export type LeadItem = Omit<Offering, "id" | "universityId" | keyof UniversityDetails> & { offeringId: string };
 
 export interface Lead {
   id: string;
